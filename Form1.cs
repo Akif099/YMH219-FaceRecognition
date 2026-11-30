@@ -27,6 +27,7 @@ namespace FaceRecognition
             btnGorselSec.Click += btnGorselSec_Click;
             btnYuzKaydet.Click += btnYuzKaydet_Click;
             btnEgit.Click += btnEgit_Click;
+            btnEtiketSil.Click += btnEtiketSil_Click;
         }
 
         private void Form1_Load(object? sender, EventArgs e)
@@ -130,7 +131,11 @@ namespace FaceRecognition
 
         // ---- Yüz örneği kaydetme ve eğitim ----
 
-        private void btnYuzKaydet_Click(object? sender, EventArgs e)
+        private const int SeriOrnekSayisi = 15;
+
+        // Kamera açıksa ~3 saniyede 15 örnek çeker (kullanıcı bu sırada başını hafifçe oynatır).
+        // Kamera kapalıysa (dosyadan görüntü) yalnızca o görüntüdeki yüzü 1 örnek olarak kaydeder.
+        private async void btnYuzKaydet_Click(object? sender, EventArgs e)
         {
             string etiket = txtEtiket.Text.Trim();
             if (etiket.Length == 0)
@@ -147,16 +152,71 @@ namespace FaceRecognition
                 return;
             }
 
+            int hedef = kamera != null ? SeriOrnekSayisi : 1;
+            int kaydedilen = 0;
+            btnYuzKaydet.Enabled = false;
+            btnEtiketSil.Enabled = false;
+
             try
             {
-                taniyici.OrnekKaydet(sonYuz, etiket);
-                EtiketleriGoster();
-                DurumYaz($"\"{etiket}\" için yüz örneği kaydedildi. (Her etiket için 10-20 örnek önerilir.)");
+                // En fazla ~6 saniye dene; yüz kaybolan karelerde örnek alınmaz
+                for (int deneme = 0; deneme < 30 && kaydedilen < hedef; deneme++)
+                {
+                    if (sonYuz != null)
+                    {
+                        taniyici.OrnekKaydet(sonYuz, etiket);
+                        kaydedilen++;
+                        DurumYaz($"\"{etiket}\" için örnek kaydediliyor: {kaydedilen}/{hedef}  (başınızı hafifçe sağa-sola çevirin)");
+                    }
+
+                    if (kaydedilen < hedef)
+                        await Task.Delay(200);   // arayüz donmadan bekle; bu sırada kamera yeni kareler okur
+                }
+
+                DurumYaz($"\"{etiket}\" için {kaydedilen} örnek kaydedildi. Bittiğinde \"Modeli Eğit\"e basın.");
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"Örnek kaydedilemedi:\n{ex.Message}", "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+            finally
+            {
+                btnYuzKaydet.Enabled = true;
+                btnEtiketSil.Enabled = true;
+                EtiketleriGoster();
+            }
+        }
+
+        private void btnEtiketSil_Click(object? sender, EventArgs e)
+        {
+            if (lstEtiketler.SelectedItem is not EtiketOgesi oge)
+            {
+                MessageBox.Show("Silmek için listeden bir etiket seçin.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (MessageBox.Show($"\"{oge.Ad}\" etiketinin {oge.Sayi} örneği silinsin mi?", "Silme onayı",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                return;
+
+            try
+            {
+                taniyici.EtiketSil(oge.Ad);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Etiket silinemedi:\n{ex.Message}", "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            // Silinen kişi artık tanınmasın: modeli kalan örneklerle yeniden eğit (en az 2 etiket varsa)
+            taniyici.ModeliSifirla();
+            lblModel.Text = "Model: eğitilmedi";
+            EtiketleriGoster();
+            if (taniyici.EtiketOzeti().Count(x => x.Value > 0) >= 2)
+                ModeliEgit(sessiz: true);
+
+            DurumYaz($"\"{oge.Ad}\" etiketi silindi.");
         }
 
         private void btnEgit_Click(object? sender, EventArgs e)
@@ -177,6 +237,7 @@ namespace FaceRecognition
             }
             catch (Exception ex)
             {
+                taniyici.ModeliSifirla();   // eski (artık geçersiz) model kullanılmaya devam etmesin
                 lblModel.Text = "Model: eğitilmedi";
                 if (!sessiz)
                     MessageBox.Show($"Model eğitilemedi:\n{ex.Message}", "Eğitim", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -187,11 +248,18 @@ namespace FaceRecognition
             }
         }
 
+        // Listede gösterilen etiket: ekranda "ad (n örnek)" görünür, ama silerken adı ayrıca lazım
+        private record EtiketOgesi(string Ad, int Sayi)
+        {
+            public override string ToString() =>
+                Sayi < 10 ? $"{Ad}  ({Sayi} örnek - az!)" : $"{Ad}  ({Sayi} örnek)";
+        }
+
         private void EtiketleriGoster()
         {
             lstEtiketler.Items.Clear();
             foreach (var (etiket, sayi) in taniyici.EtiketOzeti())
-                lstEtiketler.Items.Add($"{etiket}  ({sayi} örnek)");
+                lstEtiketler.Items.Add(new EtiketOgesi(etiket, sayi));
 
             if (lstEtiketler.Items.Count == 0)
                 lstEtiketler.Items.Add("(henüz örnek yok)");

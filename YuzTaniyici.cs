@@ -47,6 +47,22 @@ namespace FaceRecognition
                 throw new IOException($"Yüz örneği kaydedilemedi: {dosya}");
         }
 
+        // Bir etiketin tüm örneklerini siler. Model sonraki eğitimde güncellenir.
+        public void EtiketSil(string etiket)
+        {
+            string klasor = Path.Combine(VeriKlasoru, GuvenliAd(etiket));
+            if (Directory.Exists(klasor))
+                Directory.Delete(klasor, recursive: true);
+        }
+
+        // Model artık geçerli değil (ör. etiket silindi); yeniden eğitilene kadar tahmin yapılmaz
+        public void ModeliSifirla()
+        {
+            model?.Dispose();
+            model = null;
+            etiketAdlari.Clear();
+        }
+
         // Her etiket için kaç örnek olduğunu döndürür
         public Dictionary<string, int> EtiketOzeti()
         {

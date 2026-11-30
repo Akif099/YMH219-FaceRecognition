@@ -40,6 +40,7 @@
             btnYuzKaydet = new Button();
             btnEgit = new Button();
             lstEtiketler = new ListBox();
+            btnEtiketSil = new Button();
             lblModel = new Label();
             grpSonuc = new GroupBox();
             lblSonuc = new Label();
@@ -109,6 +110,7 @@
             grpTanima.Controls.Add(btnYuzKaydet);
             grpTanima.Controls.Add(btnEgit);
             grpTanima.Controls.Add(lstEtiketler);
+            grpTanima.Controls.Add(btnEtiketSil);
             grpTanima.Controls.Add(lblModel);
             grpTanima.Location = new Point(670, 132);
             grpTanima.Name = "grpTanima";
@@ -139,7 +141,7 @@
             btnYuzKaydet.Name = "btnYuzKaydet";
             btnYuzKaydet.Size = new Size(125, 32);
             btnYuzKaydet.TabIndex = 2;
-            btnYuzKaydet.Text = "Yüzü Kaydet";
+            btnYuzKaydet.Text = "15 Örnek Kaydet";
             btnYuzKaydet.UseVisualStyleBackColor = true;
             //
             // btnEgit
@@ -156,8 +158,17 @@
             lstEtiketler.FormattingEnabled = true;
             lstEtiketler.Location = new Point(15, 120);
             lstEtiketler.Name = "lstEtiketler";
-            lstEtiketler.Size = new Size(260, 94);
+            lstEtiketler.Size = new Size(260, 64);
             lstEtiketler.TabIndex = 4;
+            //
+            // btnEtiketSil
+            //
+            btnEtiketSil.Location = new Point(15, 188);
+            btnEtiketSil.Name = "btnEtiketSil";
+            btnEtiketSil.Size = new Size(260, 28);
+            btnEtiketSil.TabIndex = 6;
+            btnEtiketSil.Text = "Seçili Etiketi Sil";
+            btnEtiketSil.UseVisualStyleBackColor = true;
             //
             // lblModel
             //
@@ -242,6 +253,7 @@
         private Button btnYuzKaydet;
         private Button btnEgit;
         private ListBox lstEtiketler;
+        private Button btnEtiketSil;
         private Label lblModel;
         private GroupBox grpSonuc;
         private Label lblSonuc;
