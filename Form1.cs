@@ -74,8 +74,12 @@ namespace FaceRecognition
                 return;
             }
 
+            // Varsayılan 640x480 yerine HD iste; kamera desteklemiyorsa en yakın çözünürlüğü kullanır
+            kamera.Set(VideoCaptureProperties.FrameWidth, 1280);
+            kamera.Set(VideoCaptureProperties.FrameHeight, 720);
+
             kameraTimer.Start();
-            DurumYaz("Kamera çalışıyor.");
+            DurumYaz($"Kamera çalışıyor ({kamera.FrameWidth}x{kamera.FrameHeight}).");
             ButonlariGuncelle();
         }
 
