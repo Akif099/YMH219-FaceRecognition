@@ -15,6 +15,11 @@ namespace FaceRecognition
         private readonly Mat kare = new Mat();   // kameradan okunan son kare
         private Mat? sonYuz;                     // son karedeki en büyük yüz (gri, kırpılmış) -> "Yüzü Kaydet" bunu kullanır
 
+        // Ana yüz için son 10 karenin tahminleri: sonuç paneli çoğunluğu gösterir,
+        // böylece tek tük hatalı kareler yüzünden sonuç sürekli zıplamaz
+        private readonly Queue<string> sonTahminler = new Queue<string>();
+        private const int OylamaKareSayisi = 10;
+
         public Form1()
         {
             InitializeComponent();
@@ -311,6 +316,19 @@ namespace FaceRecognition
                         }
                     }
                     isaretler.Add((yuz, yazi));
+                }
+
+                // Çoğunluk oylaması: ana yüzün son 10 tahmininden en sık olanı
+                if (anaSonuc != null)
+                {
+                    sonTahminler.Enqueue(anaSonuc);
+                    while (sonTahminler.Count > OylamaKareSayisi)
+                        sonTahminler.Dequeue();
+                    anaSonuc = sonTahminler.GroupBy(t => t).OrderByDescending(g => g.Count()).First().Key;
+                }
+                else
+                {
+                    sonTahminler.Clear();
                 }
 
                 if (yuzler.Length == 0)

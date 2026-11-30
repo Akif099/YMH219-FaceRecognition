@@ -12,7 +12,10 @@ namespace FaceRecognition
     public class YuzTaniyici : IDisposable
     {
         public const int YuzBoyutu = 100;          // tüm yüzler 100x100 griye çevrilir
-        public const double TanimaEsigi = 80;      // LBPH mesafesi bundan büyükse "Bilinmiyor"
+        // LBPH mesafesi bundan büyükse "Bilinmiyor".
+        // Testte tanınan yüzlerde mesafe ~70, bazı karelerde ~86 çıktı; 80 fazla katıydı.
+        // Yükseltmek: daha az "Bilinmiyor" ama yabancıyı kabul etme riski artar.
+        public const double TanimaEsigi = 95;
 
         private LBPHFaceRecognizer? model;
         private readonly Dictionary<int, string> etiketAdlari = new Dictionary<int, string>();
