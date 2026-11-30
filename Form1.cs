@@ -214,15 +214,17 @@ namespace FaceRecognition
 
                 Rect[] yuzler = algilayici.YuzleriBul(gri);
 
-                // En büyük yüzü "Yüzü Kaydet" için sakla
+                // En büyük yüz = kameraya en yakın kişi.
+                // "Yüzü Kaydet" bunu kullanır ve Sonuç paneli bunun sonucunu gösterir.
+                Rect enBuyuk = default;
                 if (yuzler.Length > 0)
                 {
-                    Rect enBuyuk = yuzler.OrderByDescending(r => r.Width * r.Height).First();
+                    enBuyuk = yuzler.OrderByDescending(r => r.Width * r.Height).First();
                     sonYuz = new Mat(gri, enBuyuk).Clone();
                 }
 
-                string? ilkSonuc = null;
-                string? ilkGuven = null;
+                string? anaSonuc = null;
+                string? anaGuven = null;
 
                 foreach (Rect yuz in yuzler)
                 {
@@ -234,8 +236,11 @@ namespace FaceRecognition
                         int guven = YuzTaniyici.GuvenYuzdesi(mesafe);
                         yazi = $"{etiket} (%{guven})";
 
-                        ilkSonuc ??= etiket;
-                        ilkGuven ??= $"Güven: %{guven}   (LBPH mesafesi: {mesafe:F1})";
+                        if (yuz == enBuyuk)
+                        {
+                            anaSonuc = etiket;
+                            anaGuven = $"Güven: %{guven}   (LBPH mesafesi: {mesafe:F1})";
+                        }
                     }
                     isaretler.Add((yuz, yazi));
                 }
@@ -252,8 +257,8 @@ namespace FaceRecognition
                 }
                 else
                 {
-                    lblSonuc.Text = ilkSonuc!;
-                    lblGuven.Text = yuzler.Length > 1 ? $"{ilkGuven}  · toplam {yuzler.Length} yüz" : ilkGuven!;
+                    lblSonuc.Text = anaSonuc!;
+                    lblGuven.Text = yuzler.Length > 1 ? $"{anaGuven}  · toplam {yuzler.Length} yüz" : anaGuven!;
                 }
             }
 
